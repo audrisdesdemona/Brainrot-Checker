@@ -3,7 +3,7 @@
 int main() {
     int a, b, c;
 
-    printf("Masukkan angka 1: ");
+    printf("Masukkan angka 10: ");
     scanf("%d", &a);
     printf("Masukkan angka 2: ");
     scanf("%d", &b);
