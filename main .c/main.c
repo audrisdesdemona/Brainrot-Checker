@@ -92,3 +92,64 @@ int searchAssessment(struct Assessment data[], int count, int id) {
     for (int i = 0; i < count; i++) if (data[i].id == id) return i;
     return -1;
 }
+
+
+// Save to a temporary file first to protect the previous data.
+int saveData(struct Assessment data[], int count, int nextID) {
+    FILE *fp = fopen("assessment.tmp", "w");
+    if (fp == NULL) return 0;
+    fprintf(fp, "%d\n", nextID);
+    for (int i = 0; i < count; i++) {
+        fprintf(fp, "%d", data[i].id);
+        for (int j = 0; j < QUESTIONS; j++) fprintf(fp, " %d", data[i].score[j]);
+        fprintf(fp, "\n");
+    }
+    int failed = ferror(fp);
+    if (fclose(fp) != 0) failed = 1;
+    if (failed || rename("assessment.tmp", "assessment.txt") != 0) {
+        remove("assessment.tmp"); return 0;
+    }
+    return 1;
+}
+
+// Load answers and recalculate results. Reject invalid stored data.
+int loadData(struct Assessment data[], int *nextID) {
+    FILE *fp = fopen("assessment.txt", "r");
+    if (fp == NULL) return 0;
+    int count = 0, id, result;
+    if (fscanf(fp, "%d", nextID) != 1 || *nextID < 1 || *nextID > 1000001) { fclose(fp); return -1; }
+    while ((result = fscanf(fp, "%d", &id)) == 1) {
+        if (count == MAX || id < 1 || id >= *nextID || searchAssessment(data,count,id) != -1) { fclose(fp); return -1; }
+        data[count].id = id;
+        for (int j = 0; j < QUESTIONS; j++) {
+            if (fscanf(fp, "%d", &data[count].score[j]) != 1 || data[count].score[j] < 1 || data[count].score[j] > 5) { fclose(fp); return -1; }
+        }
+        data[count] = calculateScore(data[count]);
+        count++;
+    }
+    if (result != EOF || ferror(fp)) { fclose(fp); return -1; }
+    fclose(fp);
+    return count;
+}
+
+void viewHistory(struct Assessment data[], int count) {
+    if (count == 0) { printf("No assessments yet.\n"); return; }
+    printf("\n%-8s %-10s %s\n", "ID", "Score", "Category");
+    for (int i = 0; i < count; i++)
+        printf("%-8d %-10d %s\n", data[i].id, data[i].total, category(data[i].total));
+}
+
+void sortAssessment(struct Assessment data[], int count, int order) {
+    struct Assessment sorted[MAX];
+    for (int i = 0; i < count; i++) sorted[i] = data[i];
+    for (int i = 0; i < count-1; i++) {
+        for (int j = 0; j < count-i-1; j++) {
+            if ((order == 1 && sorted[j].total > sorted[j+1].total) ||
+                (order == 2 && sorted[j].total < sorted[j+1].total)) {
+                struct Assessment temp = sorted[j];
+                sorted[j] = sorted[j+1]; sorted[j+1] = temp;
+            }
+        }
+    }
+    viewHistory(sorted, count);
+}
