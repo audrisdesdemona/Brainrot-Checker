@@ -153,3 +153,42 @@ void sortAssessment(struct Assessment data[], int count, int order) {
     }
     viewHistory(sorted, count);
 }
+
+
+int main(void) {
+    struct Assessment data[MAX], old;
+    int nextID = 1, menu, id, index, answer, q, order, second;
+    int count = loadData(data, &nextID);
+    if (count < 0) { printf("Invalid assessment file. Data not changed.\n"); return 1; }
+    do {
+        printf("\n========================================\nBRAINROT CHECKER\nAssess, Understand, and Improve\n========================================\n");
+        printf("1. Start Assessment\n2. View Assessment History\n3. Search Assessment\n4. Update Assessment\n5. Delete Assessment\n6. Sort Assessment Results\n7. Compare Assessment Results\n8. Exit\nChoose menu: ");
+        menu = input(1,8);
+        switch (menu) {
+            case 1: // CREATE
+                if (count == MAX || nextID > 1000000) { printf("Storage limit reached.\n"); break; }
+                printf("\n1 = Sangat Tidak Setuju\n2 = Tidak Setuju\n3 = Netral\n4 = Setuju\n5 = Sangat Setuju\n");
+                data[count].id = nextID;
+                for (int i = 0; i < QUESTIONS; i++) {
+                    printf("\n%d. %s\nAnswer (1-5): ", i+1, questions[i]);
+                    answer = input(1,5);
+                    if (answer == -1) return 0;
+                    data[count].score[i] = answer;
+                }
+                data[count] = calculateScore(data[count]);
+                if (saveData(data,count+1,nextID+1)) {
+                    count++; nextID++; viewAnalysis(data[count-1]); printf("Assessment saved.\n");
+                } else printf("Save failed. Assessment not added.\n");
+                break;
+            case 2: // READ
+                viewHistory(data,count);
+                break;
+            case 3: // SEARCH
+            case 4: // UPDATE
+            case 5: // DELETE
+                if (count == 0) { printf("No assessments yet.\n"); break; }
+                printf("Enter assessment ID: "); id = input(1,1000000);
+                if (id == -1) return 0;
+                index = searchAssessment(data,count,id);
+                if (index == -1) { printf("Assessment not found.\n"); break; }
+                if (menu == 3) viewAnalysis(data[index]);
